@@ -25,6 +25,7 @@ import base64
 import json
 import os
 import re
+import shlex
 import sys
 from dataclasses import dataclass
 from typing import Any
@@ -32,7 +33,8 @@ from typing import Any
 import ple_base_serve
 import taskbridge
 
-_MAX_IMAGES_IN_CONTEXT = 8
+_MAX_IMAGES_IN_CONTEXT = 6
+_ESTIMATED_TOKENS_PER_IMAGE = 1500
 
 _PROBE_COMMAND = (
     "python3 - <<'PY'\n"
@@ -437,6 +439,32 @@ class ThothBuilderAgent(ple_base_serve.Agent):
         if self._use_view_image:
             self.tools.append(VIEW_IMAGE_TOOL)
 
+    def estimate_prompt_tokens(self) -> int:
+        """Estimate prompt tokens accurately without counting base64 image payloads as text tokens.
+
+        The base `ple_base_serve.Agent.estimate_prompt_tokens()` serializes raw `data:image/...;base64,...`
+        URLs and divides by 4, inflating a single 1 MB drawing to ~350k fake tokens and triggering
+        compaction amnesia on every `view_image` call. Count each inline image as ~1,500 vision tokens.
+        """
+        text_chars = 0
+        image_count = 0
+        for m in self.messages:
+            for k, v in m.items():
+                if k == "output_items":
+                    continue
+                if k == "content" and isinstance(v, list):
+                    for block in v:
+                        if isinstance(block, dict) and block.get("type") == "image_url":
+                            image_count += 1
+                            url = (block.get("image_url") or {}).get("url", "")
+                            if isinstance(url, str) and not url.startswith("data:image/"):
+                                text_chars += len(url)
+                        else:
+                            text_chars += len(json.dumps(block))
+                else:
+                    text_chars += len(json.dumps(v))
+        return (text_chars // 4) + (image_count * _ESTIMATED_TOKENS_PER_IMAGE)
+
     async def run_tool(self, name: str, args: dict[str, Any]) -> str:
         if name == "view_image" and self._use_view_image:
             path = self.path(str(args.get("path", "")))
@@ -503,8 +531,10 @@ class ThothBuilderAgent(ple_base_serve.Agent):
     async def _drive_loop(self) -> str:
         nudges, head = 0, ""
         step_turns = 0
-        early_pack_45m_nudged = False
-        early_pack_20m_nudged = False
+        # v4.4 Early-Pack Checkpoint: reads BOTH session.instruction AND task.md (with shlex imported!).
+        # Nudges early v1 packaging at turns 35/70/105 AND at <=45% / <=25% / <=15% of task budget remaining!
+        initial_left = self.session.time_left()
+        nudged_marks: set[str] = set()
         base_prompt = str(getattr(self.session, "instruction", "") or getattr(self.session, "prompt", "") or "")
         prompt_text = await _collect_effective_prompt_text(self.session, base_prompt)
         while True:
@@ -512,22 +542,25 @@ class ThothBuilderAgent(ple_base_serve.Agent):
             left = self.session.time_left()
             if left is not None and left < self.finish_margin:
                 return await self.finish("Time is almost up.")
-            # v4.3 Early-Pack Checkpoint: reads BOTH session.instruction AND task.md!
-            # Nudges early v1 packaging at turns 25/50/80 AND at <=45 min & <=20 min remaining!
-            should_check_pack = (
-                step_turns in (25, 50, 80)
-                or (not early_pack_45m_nudged and left is not None and left <= 2700.0)
-                or (not early_pack_20m_nudged and left is not None and left <= 1200.0)
-            )
-            if should_check_pack:
-                if left is not None and left <= 2700.0:
-                    early_pack_45m_nudged = True
-                if left is not None and left <= 1200.0:
-                    early_pack_20m_nudged = True
+            pack_trigger: str | None = None
+            if step_turns in (35, 70, 105, 150) and f"turn_{step_turns}" not in nudged_marks:
+                pack_trigger = f"turn_{step_turns}"
+            elif left is not None:
+                if initial_left and initial_left >= 7200.0:
+                    if left <= 0.45 * initial_left and "pct_45" not in nudged_marks:
+                        pack_trigger = "pct_45"
+                    elif left <= 0.25 * initial_left and "pct_25" not in nudged_marks:
+                        pack_trigger = "pct_25"
+                if pack_trigger is None and left <= 2700.0 and "rem_45m" not in nudged_marks:
+                    pack_trigger = "rem_45m"
+                elif pack_trigger is None and left <= 1200.0 and "rem_20m" not in nudged_marks:
+                    pack_trigger = "rem_20m"
+            if pack_trigger is not None:
+                nudged_marks.add(pack_trigger)
                 missing_now = await find_missing_prompt_deliverables(self.session, prompt_text)
                 if missing_now:
                     await self.session.log(
-                        f"thoth: Early-Pack Checkpoint at turn={step_turns} missing={missing_now}"
+                        f"thoth: Early-Pack Checkpoint ({pack_trigger}, turn={step_turns}, left={int(left or 0)}s) missing={missing_now}"
                     )
                     self.messages.append(
                         {

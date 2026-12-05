@@ -180,3 +180,58 @@ async def test_run_thoth_ple_skips_checker_near_deadline(monkeypatch: pytest.Mon
     out = await harness.run_thoth_ple(TightSession())  # type: ignore[arg-type]
     assert out == "Done"
     assert any("skipping blind checker" in e for e in events)
+
+
+def test_v44_estimate_prompt_tokens_does_not_inflate_base64_images() -> None:
+    """Regression test: 1MB base64 PNGs must NOT trigger fake 350k-token compaction amnesia."""
+
+    class DummySession:
+        workdir = "/app"
+        instruction = "Inspect drawings"
+        limits = {"agent_timeout_sec": 3600}
+        mcp_servers: list[dict[str, object]] = []
+        final_message = ""
+
+        def time_left(self) -> float:
+            return 3600.0
+
+    agent = harness.ThothBuilderAgent(DummySession())  # type: ignore[arg-type]
+    fake_b64 = "A" * 1_400_000  # ~1 MB PNG base64
+    agent.messages = [
+        {"role": "system", "content": "sys"},
+        {"role": "user", "content": "Inspect drawing"},
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "[Visual inspection: E-001.png]"},
+                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{fake_b64}"}},
+            ],
+        },
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "[Visual inspection: E-201.png]"},
+                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{fake_b64}"}},
+            ],
+        },
+    ]
+    est = agent.estimate_prompt_tokens()
+    # Two 1MB images should be ~3,000 vision tokens + tiny text, NOT 700,000+ fake tokens!
+    assert 3000 <= est < 10_000
+
+
+@pytest.mark.asyncio
+async def test_v44_find_missing_prompt_deliverables_works_with_shlex() -> None:
+    """Regression test: shlex must be imported so find_missing_prompt_deliverables runs real python check."""
+    seen: list[str] = []
+
+    class FakeSession:
+        async def exec(self, command: str, timeout_sec: int = 30) -> dict[str, str]:
+            seen.append(command)
+            return {"output": '["/filesystem/task17/output/submission.zip"]'}
+
+    missing = await harness.find_missing_prompt_deliverables(
+        FakeSession(), "write deliverable to /filesystem/task17/output/submission.zip"
+    )
+    assert missing == ["/filesystem/task17/output/submission.zip"]
+    assert len(seen) == 1 and "python3 -c" in seen[0]
