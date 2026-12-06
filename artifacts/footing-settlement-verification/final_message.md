@@ -1,0 +1,25 @@
+All findings from the independent peer-review audit were verified directly against the source Package A project files on disk, confirmed, and corrected in **`Thelbridge_Verification_Memo_Item051_BlockC.docx`**, followed by full automated verification and LibreOffice PDF visual inspection across all 9 pages.
+
+### Corrections Made and Verified Against Source Records
+
+1. **ASTM D2435 Laboratory Consolidation, Index Test, and Undrained Shear Strength Citations (Section 4, Finding 2):**
+   - Verified against `Consolidation_Test_Data_D2435.xlsx` (`VMT-2025-0109-CON`, Sheets `B-06 U3`, `B-08 U2`, and `Summary — Design Params`), `Geotech_Index_Test_Data.xlsx` (`VMT-2024-0917-PkgA-INDEX`, `INDEX TESTS` and `SUMMARY`), `Boring_Logs_and_GW_Monitoring_B01-B09.pdf` (B-09, p. 12), and `Geotechnical_Investigation_Report_PkgA_Rev2.pdf` (§6.3, pp. 12–13).
+   - Corrected sample elevations and measured parameters to **B-06 U3** (approx. specimen **El. 729.5**, depth 10.0–12.5 ft: $C_c = 0.280$, $C_r = 0.045$, $e_0 = 0.92$, $\sigma'_p = 1{,}900\text{ psf}$) and **B-08 U2** (approx. specimen **El. 728.7**, depth 7.5–10.0 ft: $C_c = 0.281$, $C_r = 0.044$, $e_0 = 0.92$, $\sigma'_p = 1{,}900\text{ psf}$; $\text{OCR} = 1.03$).
+   - Corrected Boring B-09 and Stratum 2 index/strength citations to **B-09 S-5/S-7** ($w = 26\%$, $\text{LL} = 40\text{–}41$, $\text{PL} = 19\text{–}20$, $\text{PI} = 21$), Stratum 2 `SUMMARY` ($\text{LL} \approx 40$, $\text{PL} \approx 19$, $\text{PI} \approx 21$, natural moisture $w = 24\text{–}28\%$), and Kelbrook GIR §6.3 (p. 13) undrained shear strength **$S_u = 900\text{–}1{,}100\text{ psf}$** (also updated GIR §6.3 page citations to `pp. 12–13`).
+
+2. **Block C Footing Dimensions and Load/Size Grouping (Section 4, Finding 3 & Table 3):**
+   - Verified against `Settlement_Monitoring_BlockC.xlsx` (`Monitoring Points`) and `CB-GEO-007_Settlement_BlockC.xlsx` (`Sheet 2 INPUT`).
+   - Corrected **Table 3** footing plan dimensions to **`MP-8 / FTG-C8: East Edge D/2 (10.5'×10.5')`** and **`MP-11 / FTG-C11: South Edge C/3 (8.5'×8.5')`**, and added verified plan dimensions to the Table 3 footnote for `MP-1/FTG-C1` ($8.5'\times 8.5'$), `MP-5/FTG-C5` ($10.5'\times 10.5'$), and `MP-9/FTG-C9` ($9.5'\times 9.5'$).
+   - Corrected **Finding 3, Item 1** to accurately group all 12 footings by actual size and service load: $264\text{–}272\text{ kips}$ on $8.5\text{ ft} \times 8.5\text{ ft}$ footings (`F-C1`, `F-C4`, `F-C12`, and south-edge `F-C11`); $338\text{–}352\text{ kips}$ on $9.5\text{ ft} \times 9.5\text{ ft}$ footings (`F-C2`, `F-C3`, `F-C10`, and SW corner `F-C9` at 346 kips); and $400\text{–}432\text{ kips}$ on $10.5\text{ ft} \times 10.5\text{ ft}$ footings (east-edge `F-C8` at 400 kips, interior `F-C7` at 412 kips, west-edge `F-C5` at 423 kips, and interior `F-C6` at 432 kips).
+
+3. **Resolution of Sand-Only Immediate Settlement Internal Contradiction (Section 4, Table 2 vs. Finding 5):**
+   - Replaced Table 2 Row 4 (`0.36 in`) with the true sand-only immediate settlement over the actual 2.5 ft Stratum 1 sand thickness (El. 740.5 to El. 738.0, $E_s = 130\text{ tsf}$): **`0.11† in`** (range $0.08\text{–}0.13\text{ in}$ depending on $I_z$ discretization), yielding **`5.23–5.53 in`** total settlement (**`5.2–5.5× EXCEEDS`**) with an explanatory footnote cross-referencing the Sheet 3 Sublayer 2 clay-overlap error identified in Finding 5.
+
+4. **Method Citation & DOCX Metadata Hygiene:**
+   - Updated Finding 1 citation from `Schmertmann (1970)` to **`Schmertmann–Hartman–Brown (Schmertmann 1978)`** matching `CB-GEO-007` Sheet 3 verbatim.
+   - Updated DOCX core metadata on `/filesystem/Thelbridge_Verification_Memo_Item051_BlockC.docx` to `Author: Rahul Nimkar`, `Last Modified By: Rahul Nimkar`, and an accurate verification memo title/subject.
+
+### Final Deliverable Verification
+
+- **File:** `/filesystem/Thelbridge_Verification_Memo_Item051_BlockC.docx` (29,699 bytes; valid OOXML archive; 9 cleanly rendered pages with repeating table headers, real subscripts/superscripts, zero unrendered markup, zero forbidden `approv*` terms, `MM/DD/YYYY` dates throughout, and all five template sections preserved).
+- **Disposition & Core Engineering Results (Unchanged):** **`NOT VERIFIED`** / **`Open`**; immediate Block C loading hold under Specification Section 31 20 00 Rev.3 Article 3.6.B; primary consolidation $S_c = \mathbf{5.12\text{ to }5.42\text{ in}}$ and total long-term settlement $S_i + S_c = \mathbf{6.02\text{ to }6.32\text{ in}}$ ($>6\times$ the 1.0 in tolerance); long-term differential settlement $\mathbf{1.66\text{ to }2.44\text{ in}}$ within Block C (and up to 5–6 in at the Block B/C podium interface); field monitoring (`0.61 in` at MP-7 on 06/26/2026, accelerating to `0.07 in / 14 days`, Terzaghi $t_{50} = 390\text{ days}$, $t_{90} = 1{,}679\text{ days}$) confirming active virgin consolidation; and six required closure deliverables with named responsible parties set out in Table 4.
